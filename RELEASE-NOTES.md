@@ -1,16 +1,14 @@
-# Covey 1.0.0
+# Covey 1.0.1
 
-The first release. Covey groups apps into folders on the Ubuntu dock.
+A small fix, and a check with Shore.
 
-- Click a folder to open a grid of its apps beside the dock.
-- Drop an app on a folder to add it. Apps leave the dock when they go into a folder and come back when taken out.
-- Each folder shows a folder icon by default. You can switch it to app previews, one of the built-in icons, or your own image.
-- Rename folders, put their apps in order, and right-click a folder in the dock for Edit Folder.
+- A folder set to show app previews is now exactly the same size as the other dock icons. It was 2 pixels bigger.
+- Tested together with Shore: folders, the open-folder grid and every icon choice work in Shore's styled docks.
 
 Install:
 
 ```bash
-sudo apt install ./covey_1.0.0_all.deb
+sudo apt install ./covey_1.0.1_all.deb
 ```
 
 Then log out and back in.

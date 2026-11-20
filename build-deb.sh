@@ -65,8 +65,9 @@ Priority: optional
 Homepage: https://github.com/webhookstudios/covey
 Description: Folders of apps on the Ubuntu dock
  Covey is a GNOME Shell extension that groups apps into folders on the
- Ubuntu dock. Click a folder to open a grid of its apps, drop an app on
+ Ubuntu dock. Click a folder  to open a grid of its apps, drop an app on
  a folder to add it, and drag folders along the dock like any app.
+ It also works when the dock is restyled with Shore.
  .
  After installing, log out and back in, then open Covey from the
  apps menu.

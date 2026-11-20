@@ -4,7 +4,7 @@
 
 Group apps into folders on the Ubuntu dock. A folder sits in the dock like any app. Click it and a grid of its apps opens beside it.
 
-Covey does not replace the dock. It works with the dock that Ubuntu already ships (`ubuntu-dock@ubuntu.com`), so pinning, dragging and right-click menus work as before.
+Covey does not replace the dock. It works with the dock that Ubuntu already ships (`ubuntu-dock@ubuntu.com`), including when it is restyled with [Shore](https://github.com/webhookstudios/shore), so pinning, dragging and right-click menus work as before.
 
 ![An open folder in the dock](docs/screenshots/open-folder.png)
 
@@ -33,7 +33,7 @@ The screenshots were taken in a test session on Ubuntu 26.04 with GNOME Shell 50
 Download the `.deb` from the latest release and install it:
 
 ```bash
-sudo apt install ./covey_1.0.0_all.deb
+sudo apt install ./covey_1.0.1_all.deb
 ```
 
 Log out and back in, then open **Covey** from the apps menu.

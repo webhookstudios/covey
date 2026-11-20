@@ -224,10 +224,11 @@ export default class Covey extends Extension {
         const apps = this._apps(folder).slice(0, 4);
         const pad = Math.max(2, Math.round(size * 0.11));
         const gap = Math.max(1, Math.round(size * 0.06));
-        const mini = Math.max(8, Math.floor((size - pad * 2 - gap) / 2));
+        const mini = Math.max(8, Math.floor((size - 2 - pad * 2 - gap) / 2));
         const tile = new St.Widget({
             style_class: 'covey-folder-icon',
-            style: `width: ${size}px; height: ${size}px; border-radius: ${Math.round(size * 0.24)}px;`,
+            // The 1px border is drawn outside the width, so it comes off the size.
+            style: `width: ${size - 2}px; height: ${size - 2}px; border-radius: ${Math.round(size * 0.24)}px;`,
             layout_manager: new Clutter.BinLayout(),
         });
         if (!apps.length) {
