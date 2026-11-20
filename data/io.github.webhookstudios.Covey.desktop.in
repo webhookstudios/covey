@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Covey
+GenericName=Dock Folders
+Comment=Group apps into folders on the dock
+Exec=@EXEC@
+Icon=@ICON@
+Terminal=false
+StartupNotify=false
+Categories=Settings;GNOME;GTK;
+Keywords=sedge;dock;folder;group;apps;launcher;extension;

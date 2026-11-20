@@ -1,0 +1,64 @@
+/* Covey: the folder tile in the dock and the open folder above it. */
+
+.covey-folder-icon {
+    background-color: rgba(128, 128, 128, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.covey-folder-empty {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.covey-popup .popup-menu-content {
+    padding: 10px;
+}
+
+.covey-popup-item,
+.covey-popup-item:hover,
+.covey-popup-item:focus {
+    padding: 0;
+    background-color: transparent;
+}
+
+.covey-popup-title {
+    font-weight: bold;
+    padding: 2px 8px 10px;
+}
+
+.covey-popup-empty {
+    padding: 4px 8px 6px;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.covey-app {
+    padding: 8px 4px 6px;
+    border-radius: 12px;
+    transition-duration: 100ms;
+}
+
+.covey-app:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.covey-app:focus {
+    background-color: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 2px -st-accent-color;
+}
+
+.covey-app:active {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.covey-app-label {
+    padding-top: 6px;
+    text-align: center;
+    font-size: 0.9em;
+}
+
+.covey-running-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 3px;
+    margin-bottom: -6px;
+    background-color: -st-accent-color;
+}

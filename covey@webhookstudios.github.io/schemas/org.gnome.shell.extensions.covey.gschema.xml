@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.covey" path="/org/gnome/shell/extensions/covey/">
+    <key name="folders" type="s">
+      <default>'[]'</default>
+      <summary>Folders</summary>
+      <description>The folders as JSON: a list of {id, name, apps}, where apps holds desktop file ids.</description>
+    </key>
+    <key name="columns" type="i">
+      <range min="2" max="8"/>
+      <default>4</default>
+      <summary>Columns in an open folder</summary>
+    </key>
+    <key name="popup-icon-size" type="i">
+      <range min="32" max="96"/>
+      <default>56</default>
+      <summary>Icon size in an open folder</summary>
+    </key>
+    <key name="show-labels" type="b">
+      <default>true</default>
+      <summary>Show app names in an open folder</summary>
+    </key>
+    <key name="show-running" type="b">
+      <default>true</default>
+      <summary>Mark apps that are open with a dot</summary>
+    </key>
+    <key name="take-out-of-dock" type="b">
+      <default>true</default>
+      <summary>Take apps out of the dock when they go into a folder</summary>
+      <description>When on, an app added to a folder leaves the dock, and goes back next to the folder when it is taken out again.</description>
+    </key>
+    <key name="edit-folder" type="s">
+      <default>''</default>
+      <summary>Folder to open in the settings</summary>
+      <description>Set by "Edit Folder" in the dock; the settings window opens that folder and clears it.</description>
+    </key>
+  </schema>
+</schemalist>

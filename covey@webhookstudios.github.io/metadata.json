@@ -1,0 +1,9 @@
+{
+  "uuid": "covey@webhookstudios.github.io",
+  "name": "Covey",
+  "description": "Group apps into folders on the Ubuntu dock. Click a folder to open a grid of its apps, and drop an app on a folder to add it.",
+  "version-name": "1.0.0",
+  "shell-version": ["50"],
+  "settings-schema": "org.gnome.shell.extensions.covey",
+  "url": "https://github.com/webhookstudios/covey"
+}
