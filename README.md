@@ -33,7 +33,7 @@ The screenshots were taken in a test session on Ubuntu 26.04 with GNOME Shell 50
 Download the `.deb` from the latest release and install it:
 
 ```bash
-sudo apt install ./covey_1.0.2_all.deb
+sudo apt install ./covey_1.0.3_all.deb
 ```
 
 Log out and back in, then open **Covey** from the apps menu.
