@@ -26,6 +26,16 @@ shot popup
 show "close popup" "(() => { const i=$FICON; i.activate(1); return 'ok'; })()"
 sleep 1
 show "popup closed" "String(Main.extensionManager.lookup('$UUID').stateObj._popup)"
+echo "##### folder with an open app (its height once overflowed)"
+show "launch calculator" "(() => { Shell.AppSystem.get_default().lookup_app('org.gnome.Calculator.desktop').activate(); return 'ok'; })()"
+sleep 4
+show "open folder" "(() => { $FICON.activate(1); return 'ok'; })()"
+sleep 1
+show "popup height (must be under 800)" "(() => { const m=Main.extensionManager.lookup('$UUID').stateObj._popup?.menu; return m ? Math.round(m.actor.height) + ' dock held=' + $DOCK.dash.requiresVisibility : 'none'; })()"
+show "close" "(() => { Main.extensionManager.lookup('$UUID').stateObj._popup.menu.close(); return 'ok'; })()"
+sleep 1
+show "dock released" "String($DOCK.dash.requiresVisibility)"
+show "drop highlight" "(() => { const e=Main.extensionManager.lookup('$UUID').stateObj; const i=$FICON; const app=Shell.AppSystem.get_default().lookup_app('org.gnome.Characters.desktop'); const r=i.handleDragOver({app}); const on=i.has_style_pseudo_class('drop'); e._highlight(null); return r + ' highlighted=' + on + ' after=' + i.has_style_pseudo_class('drop'); })()"
 # Drop Settings onto the folder.
 gsettings set org.gnome.shell.extensions.covey folders '[{"id":"testfold","name":"Tools","icon":"previews","apps":["org.gnome.Nautilus.desktop","org.gnome.Ptyxis.desktop","org.gnome.Calculator.desktop"]}]'
 sleep 1.5

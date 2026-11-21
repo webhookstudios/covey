@@ -58,6 +58,7 @@ export default class Covey extends Extension {
         this._appSystem.connectObject('installed-changed', () => this._later(() => this._refreshIcons()), this);
 
         this._hideFromSearch();
+        this._watchDrags();
 
         Main.uiGroup.connectObject('child-added', (_group, child) => this._adopt(child), this);
         for (const child of Main.uiGroup.get_children())
@@ -82,6 +83,12 @@ export default class Covey extends Extension {
         for (const icon of [...this._icons])
             this._restore(icon);
         this._icons.clear();
+        if (this._dragMonitor) {
+            DND.removeDragMonitor(this._dragMonitor);
+            this._dragMonitor = null;
+        }
+        Main.overview.disconnectObject(this);
+        this._highlight(null);
         if (this._searchProvider) {
             delete this._searchProvider.getInitialResultSet;
             this._searchProvider = null;
@@ -157,8 +164,7 @@ export default class Covey extends Extension {
         icon.add_style_class_name('covey-folder');
 
         icon.activate = () => this._togglePopup(icon);
-        icon.handleDragOver = source => this._canDrop(icon, source)
-            ? DND.DragMotionResult.COPY_DROP : DND.DragMotionResult.CONTINUE;
+        icon.handleDragOver = source => this._dragOver(icon, source);
         icon.acceptDrop = source => this._drop(icon, source);
         icon.shouldShowTooltip = () => icon.hover && !icon._menu?.isOpen &&
             !(this._popup?.icon === icon && this._popup.menu.isOpen);
@@ -271,24 +277,143 @@ export default class Covey extends Extension {
         return app instanceof Shell.App ? app : null;
     }
 
-    _canDrop(icon, source) {
+    // Why an app can't be dropped on this folder, or null when it can.
+    _dropRefusal(icon, source) {
         const app = this._dropApp(source);
-        if (!app || source === icon)
-            return false;
+        if (!app)
+            return `not an app (${source?.constructor?.name})`;
+        if (source === icon)
+            return 'the folder itself';
         const id = app.get_id();
-        if (!id || Folders.isFolderApp(id))
-            return false;
-        return !this._folder(icon._covey.folderId)?.apps.includes(id);
+        if (!id)
+            return 'app without an id';
+        if (Folders.isFolderApp(id))
+            return 'a folder';
+        if (this._folder(icon._covey.folderId)?.apps.includes(id))
+            return 'already in this folder';
+        return null;
+    }
+
+    _canDrop(icon, source) {
+        return this._dropRefusal(icon, source) === null;
+    }
+
+    _dragOver(icon, source) {
+        const refusal = this._dropRefusal(icon, source);
+        if (refusal === null) {
+            this._highlight(icon);
+            return DND.DragMotionResult.COPY_DROP;
+        }
+        // Once per drag, so a refused drop can be traced in the shell log.
+        if (this._refusedSource !== source) {
+            this._refusedSource = source;
+            console.log(`Covey: can't add ${source?.app?.get_id?.() ?? '?'} to ` +
+                `${icon._covey.folderId}: ${refusal}`);
+        }
+        this._highlight(null);
+        return DND.DragMotionResult.CONTINUE;
     }
 
     _drop(icon, source) {
+        this._highlight(null);
         if (!this._canDrop(icon, source))
             return false;
         const id = this._dropApp(source).get_id();
         const folderId = icon._covey.folderId;
+        console.log(`Covey: added ${id} to ${folderId}`);
+        // Some drag sources (the app grid's folders) tidy themselves up when a
+        // drag ends and can drop the app from their folder. Remember where it
+        // was and put it back if that happens.
+        const gridFolders = this._gridFoldersWith(id);
         // Changing the dock while it is still finishing the drag confuses it.
         this._later(() => Folders.addApps(this._settings, this._shellSettings, folderId, [id]));
+        this._later(() => this._restoreGridFolders(id, gridFolders), 1500);
         return true;
+    }
+
+    // ---- App grid folders -----------------------------------------------------------
+
+    _gridFolderSettings(child) {
+        return new Gio.Settings({
+            schema_id: 'org.gnome.desktop.app-folders.folder',
+            path: `/org/gnome/desktop/app-folders/folders/${child}/`,
+        });
+    }
+
+    _gridFoldersWith(appId) {
+        const found = [];
+        try {
+            const root = new Gio.Settings({schema_id: 'org.gnome.desktop.app-folders'});
+            for (const child of root.get_strv('folder-children')) {
+                const apps = this._gridFolderSettings(child).get_strv('apps');
+                const index = apps.indexOf(appId);
+                if (index >= 0)
+                    found.push({child, index});
+            }
+        } catch (e) {
+            console.log(`Covey: could not read app grid folders: ${e.message}`);
+        }
+        return found;
+    }
+
+    _restoreGridFolders(appId, before) {
+        for (const {child, index} of before) {
+            try {
+                const folder = this._gridFolderSettings(child);
+                const apps = folder.get_strv('apps');
+                if (apps.includes(appId))
+                    continue;
+                apps.splice(Math.min(index, apps.length), 0, appId);
+                folder.set_strv('apps', apps);
+                console.log(`Covey: put ${appId} back in app grid folder ${child}`);
+            } catch (e) {
+                console.log(`Covey: could not restore ${appId} in ${child}: ${e.message}`);
+            }
+        }
+    }
+
+    // ---- Drop highlight ---------------------------------------------------------------
+
+    // The folder grows a little while an app is held over it, so it's clear
+    // the drop will land in the folder and not next to it in the dock.
+    _highlight(icon) {
+        if (this._highlighted === icon)
+            return;
+        const previous = this._highlighted;
+        this._highlighted = icon;
+        for (const [target, on] of [[previous, false], [icon, true]]) {
+            const picture = target?.icon?.icon;
+            if (!picture)
+                continue;
+            if (on)
+                target.add_style_pseudo_class('drop');
+            else
+                target.remove_style_pseudo_class('drop');
+            picture.set_pivot_point(0.5, 0.5);
+            picture.ease({
+                scale_x: on ? 1.18 : 1,
+                scale_y: on ? 1.18 : 1,
+                duration: 120,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            });
+        }
+    }
+
+    _watchDrags() {
+        this._dragMonitor = {
+            dragMotion: event => {
+                const icon = this._highlighted;
+                if (icon && !(event.targetActor && icon.contains(event.targetActor)))
+                    this._highlight(null);
+                return DND.DragMotionResult.CONTINUE;
+            },
+        };
+        DND.addDragMonitor(this._dragMonitor);
+        const done = () => {
+            this._highlight(null);
+            this._refusedSource = null;
+        };
+        Main.overview.connectObject('item-drag-end', done, 'item-drag-cancelled', done, this);
     }
 
     // ---- The open folder -----------------------------------------------------------
@@ -360,15 +485,26 @@ export default class Covey extends Extension {
         item.add_child(content);
         menu.addMenuItem(item);
 
-        const popup = {icon, menu, manager};
+        const popup = {icon, menu, manager, dash: this._dashOf(icon)};
         this._popup = popup;
         menu.connect('open-state-changed', (_menu, open) => {
-            icon.emit('menu-state-changed', open);
             icon.setForcedHighlight?.(open);
-            if (!open)
+            if (!open) {
+                this._releaseDock(popup);
                 this._later(() => this._destroyPopup(popup), 300);
+            }
         });
         Main.overview.connectObject('hiding', () => menu.close(), menu);
+
+        // Keep a dock that hides itself up while the folder is open. Without
+        // this, opening the folder takes the pointer off the dock, the dock
+        // slides away when a window is under it, and the folder goes with it.
+        // The dock's own menus do the same through these two hooks.
+        icon.emit('menu-state-changed', true);
+        if (popup.dash && 'requiresVisibility' in popup.dash) {
+            popup.dash.requiresVisibility = true;
+            popup.holdsDock = true;
+        }
 
         menu.open(BoxPointer.PopupAnimation.FULL);
         icon.emit('sync-tooltip');
@@ -382,18 +518,19 @@ export default class Covey extends Extension {
             orientation: Clutter.Orientation.VERTICAL,
             x_align: Clutter.ActorAlign.CENTER,
         });
-        const iconBin = new St.Widget({layout_manager: new Clutter.BinLayout()});
-        iconBin.add_child(app.create_icon_texture(iconSize));
-        if (this._settings.get_boolean('show-running') && app.state !== Shell.AppState.STOPPED) {
-            iconBin.add_child(new St.Widget({
+        box.add_child(app.create_icon_texture(iconSize));
+        // The open-app dot sits in its own row under the icon, so every
+        // button is the same height. (A negative margin here once made St
+        // read a height of -1 as about 4 billion pixels, pushing the whole
+        // folder off screen whenever one of its apps was open.)
+        if (this._settings.get_boolean('show-running')) {
+            const running = app.state !== Shell.AppState.STOPPED;
+            box.add_child(new St.Widget({
                 style_class: 'covey-running-dot',
+                opacity: running ? 255 : 0,
                 x_align: Clutter.ActorAlign.CENTER,
-                y_align: Clutter.ActorAlign.END,
-                x_expand: true,
-                y_expand: true,
             }));
         }
-        box.add_child(iconBin);
         if (this._settings.get_boolean('show-labels')) {
             const label = new St.Label({
                 text: app.get_name(),
@@ -433,6 +570,35 @@ export default class Covey extends Extension {
         Main.overview.hide();
     }
 
+    // The dock's dash: the actor above the icon that the dock reads its
+    // requires-visibility flag from.
+    _dashOf(icon) {
+        for (let actor = icon.get_parent(); actor; actor = actor.get_parent()) {
+            const delegate = actor._delegate;
+            if (delegate && delegate !== icon && 'requiresVisibility' in delegate)
+                return delegate;
+        }
+        return null;
+    }
+
+    _releaseDock(popup) {
+        if (popup.released)
+            return;
+        popup.released = true;
+        if (popup.holdsDock && popup.dash) {
+            try {
+                popup.dash.requiresVisibility = false;
+            } catch {
+                // The dock was rebuilt meanwhile.
+            }
+        }
+        try {
+            popup.icon.emit('menu-state-changed', false);
+        } catch {
+            // The icon is gone.
+        }
+    }
+
     _closePopup(animate = true) {
         const popup = this._popup;
         if (!popup)
@@ -447,6 +613,7 @@ export default class Covey extends Extension {
         if (popup.destroyed)
             return;
         popup.destroyed = true;
+        this._releaseDock(popup);
         if (this._popup === popup)
             this._popup = null;
         if (popup.menu.isOpen)

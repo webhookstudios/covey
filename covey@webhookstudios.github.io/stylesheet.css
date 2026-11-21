@@ -50,7 +50,7 @@
 }
 
 .covey-app-label {
-    padding-top: 6px;
+    padding-top: 3px;
     text-align: center;
     font-size: 0.9em;
 }
@@ -59,6 +59,6 @@
     width: 5px;
     height: 5px;
     border-radius: 3px;
-    margin-bottom: -6px;
+    margin-top: 3px;
     background-color: -st-accent-color;
 }
