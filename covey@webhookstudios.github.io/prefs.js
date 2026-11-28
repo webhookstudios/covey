@@ -6,6 +6,8 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import {applyToWindow as applySedge} from './sedge/sedge.js';
+import {GSettingsStore} from './sedge/themes.js';
+import {themeGroup, themeWindow} from './sedge/theme-picker.js';
 
 import * as Folders from './folders.js';
 
@@ -267,6 +269,12 @@ export default class CoveyPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         applySedge(window, `${this.path}/sedge`);
         const settings = this.getSettings();
+        const themes = new GSettingsStore(settings);
+        themeWindow(window, themes, 'covey');
+        window.connect('close-request', () => {
+            themes.destroy();
+            return false;
+        });
         const shell = new Gio.Settings({schema_id: 'org.gnome.shell'});
         window._coveySettings = settings;
         window._coveyShell = shell;
@@ -278,7 +286,7 @@ export default class CoveyPreferences extends ExtensionPreferences {
         Folders.writeDesktopFiles(Folders.load(settings));
 
         window.add(this._foldersPage(window, settings, shell));
-        window.add(this._optionsPage(settings));
+        window.add(this._optionsPage(settings, themes));
     }
 
     _foldersPage(window, settings, shell) {
@@ -485,8 +493,9 @@ export default class CoveyPreferences extends ExtensionPreferences {
         return row;
     }
 
-    _optionsPage(settings) {
+    _optionsPage(settings, themes) {
         const page = new Adw.PreferencesPage({title: 'Options', icon_name: 'preferences-system-symbolic'});
+        page.add(themeGroup(themes, {description: 'For this window and the open folders in the dock'}));
 
         const open = new Adw.PreferencesGroup({title: 'Open Folders'});
         open.add(spinRow(settings, 'columns', 'Columns', 'Apps per row before a new row starts', 1));

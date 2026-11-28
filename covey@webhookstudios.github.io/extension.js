@@ -19,6 +19,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import * as Folders from './folders.js';
+import {desktopDark, palette} from './sedge/themes.js';
 
 const DOCK_NAME = 'dashtodockContainer';
 const DOCK_SCHEMA = 'org.gnome.shell.extensions.dash-to-dock';
@@ -54,6 +55,9 @@ export default class Covey extends Extension {
             },
             'changed::columns', () => this._closePopup(),
             'changed::popup-icon-size', () => this._closePopup(),
+            'changed::theme', () => this._closePopup(),
+            'changed::scheme', () => this._closePopup(),
+            'changed::accent', () => this._closePopup(),
             this);
         this._appSystem.connectObject('installed-changed', () => this._later(() => this._refreshIcons()), this);
 
@@ -447,6 +451,8 @@ export default class Covey extends Extension {
 
         const menu = new PopupMenu.PopupMenu(icon, 0.5, this._side());
         menu.actor.add_style_class_name('covey-popup');
+        const colors = this._colors();
+        this._paintPopup(menu, colors);
         const manager = new PopupMenu.PopupMenuManager(icon);
         Main.uiGroup.add_child(menu.actor);
         manager.addMenu(menu);
@@ -460,6 +466,8 @@ export default class Covey extends Extension {
         const content = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'covey-popup-content',
+            // The item is not clickable, so the shell would grey its text.
+            style: `color: ${colors.window_fg};`,
             x_expand: true,
         });
         content.add_child(new St.Label({text: folder.name, style_class: 'covey-popup-title'}));
@@ -476,7 +484,7 @@ export default class Covey extends Extension {
             const layout = new Clutter.GridLayout({column_homogeneous: true, row_homogeneous: true});
             const grid = new St.Widget({layout_manager: layout, style_class: 'covey-popup-grid'});
             apps.forEach((app, i) => {
-                const button = this._appButton(app, menu);
+                const button = this._appButton(app, menu, colors);
                 layout.attach(button, i % columns, Math.floor(i / columns), 1, 1);
                 first ??= button;
             });
@@ -512,7 +520,26 @@ export default class Covey extends Extension {
             first.grab_key_focus();
     }
 
-    _appButton(app, menu) {
+    // The open folder takes the colors of the theme picked in Covey's
+    // settings (Sedge by default, light or dark with the desktop). Shore
+    // restyles the dock itself, not the menus that open from it, so this
+    // sits over either look.
+    _colors() {
+        const choice = Object.fromEntries(['theme', 'scheme', 'accent']
+            .map(key => [key, this._settings.get_string(key)]));
+        const [pal, dark] = palette(choice, desktopDark());
+        return {...pal, dark};
+    }
+
+    _paintPopup(menu, c) {
+        menu.actor.add_style_class_name(c.dark ? 'covey-dark' : 'covey-light');
+        menu.actor.style = `-arrow-background-color: ${c.popover_bg}; ` +
+            `-arrow-border-color: ${c.line}; color: ${c.window_fg};`;
+        menu.box.style = `background-color: ${c.popover_bg}; ` +
+            `border-color: ${c.line}; color: ${c.window_fg};`;
+    }
+
+    _appButton(app, menu, colors) {
         const iconSize = this._settings.get_int('popup-icon-size');
         const box = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
@@ -527,6 +554,7 @@ export default class Covey extends Extension {
             const running = app.state !== Shell.AppState.STOPPED;
             box.add_child(new St.Widget({
                 style_class: 'covey-running-dot',
+                style: `background-color: ${colors.accent_bg};`,
                 opacity: running ? 255 : 0,
                 x_align: Clutter.ActorAlign.CENTER,
             }));
@@ -549,6 +577,14 @@ export default class Covey extends Extension {
             track_hover: true,
             button_mask: St.ButtonMask.ONE | St.ButtonMask.TWO,
             accessible_name: app.get_name(),
+        });
+        // The focus ring in the theme's accent (CSS can only reach the
+        // desktop's own accent).
+        button.connect('key-focus-in', () => {
+            button.style = `box-shadow: inset 0 0 0 2px ${colors.accent_bg};`;
+        });
+        button.connect('key-focus-out', () => {
+            button.style = null;
         });
         button.connect('clicked', (_button, mouseButton) => {
             menu.close(BoxPointer.PopupAnimation.FULL);

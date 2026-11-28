@@ -34,5 +34,20 @@
       <summary>Folder to open in the settings</summary>
       <description>Set by "Edit Folder" in the dock; the settings window opens that folder and clears it.</description>
     </key>
+    <key name="theme" type="s">
+      <default>'sedge'</default>
+      <summary>Color theme</summary>
+      <description>A Sedge theme id for the settings window and the open folders.</description>
+    </key>
+    <key name="scheme" type="s">
+      <default>'system'</default>
+      <summary>Light or dark</summary>
+      <description>system, light or dark. Only the Sedge theme follows it.</description>
+    </key>
+    <key name="accent" type="s">
+      <default>''</default>
+      <summary>Accent color</summary>
+      <description>Empty for the theme's own accent, or a #rrggbb color.</description>
+    </key>
   </schema>
 </schemalist>
