@@ -129,18 +129,50 @@ class Store {
     }
 }
 
-/** The theme choice in ~/.config/<app id>/theme.json, so no settings schema is needed. */
+/** The theme choice in ~/.config/<app id>/theme.json, so no settings schema is needed.
+ *  The file is watched, so every running copy of the app follows a change made in another. */
 export class FileStore extends Store {
     constructor(appId) {
         super();
         this.path = GLib.build_filenamev([GLib.get_user_config_dir(), appId, 'theme.json']);
-        this._state = {...DEFAULTS};
+        this._state = this._read();
+        this._pending = 0;
+        try {
+            GLib.mkdir_with_parents(GLib.path_get_dirname(this.path), 0o755); // a missing folder can't be watched
+            this._monitor = Gio.File.new_for_path(this.path).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, null);
+            this._monitor.connect('changed', () => {
+                // one reload for a burst of events
+                this._pending ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => this._reload());
+            });
+        } catch (e) {
+            this._monitor = null; // No free file watchers: changes from other copies show after a restart.
+        }
+    }
+
+    _read() {
         try {
             const [, bytes] = GLib.file_get_contents(this.path);
-            this._state = clean(JSON.parse(new TextDecoder().decode(bytes)));
+            return clean(JSON.parse(new TextDecoder().decode(bytes)));
         } catch (e) {
-            // No file yet, or a broken one: the defaults.
+            return {...DEFAULTS}; // No file yet, or a broken one: the defaults.
         }
+    }
+
+    _reload() {
+        this._pending = 0;
+        const fresh = this._read();
+        const changed = Object.keys(DEFAULTS).filter(k => fresh[k] !== this._state[k]);
+        this._state = fresh;
+        for (const key of changed)
+            this._emit(key);
+        return GLib.SOURCE_REMOVE;
+    }
+
+    destroy() {
+        this._monitor?.cancel();
+        if (this._pending)
+            GLib.source_remove(this._pending);
+        this._listeners.clear();
     }
 
     get(key) {
