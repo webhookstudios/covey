@@ -1,11 +1,14 @@
-# Covey 1.0.3
+# Covey 1.1.0
 
-A new app icon. Everything else works exactly as before.
+Covey now has a theme picker. Everything else works as before.
 
-- The app icon is redrawn in the new Sedge style: a teal tile with a light symbol, the same size as before in the dock and the app grid.
+- The Options page in Settings starts with a theme picker: twelve color themes, light, dark or system for the Sedge theme, and ten accent colors.
+- The open folder in the dock takes the same colors: its background, text, running dot and focus ring.
 
 Install:
 
 ```bash
-sudo apt install ./covey_1.0.3_all.deb
+sudo apt install ./covey_1.1.0_all.deb
 ```
+
+Log out and back in after installing, so GNOME loads the new version.
