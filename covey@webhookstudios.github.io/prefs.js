@@ -6,7 +6,7 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import {applyToWindow as applySedge} from './sedge/sedge.js';
-import {GSettingsStore} from './sedge/themes.js';
+import {GSettingsStore, SharedStore} from './sedge/themes.js';
 import {themeGroup, themeWindow} from './sedge/theme-picker.js';
 
 import * as Folders from './folders.js';
@@ -269,7 +269,7 @@ export default class CoveyPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         applySedge(window, `${this.path}/sedge`);
         const settings = this.getSettings();
-        const themes = new GSettingsStore(settings);
+        const themes = new SharedStore('io.github.webhookstudios.Covey', 'Covey', new GSettingsStore(settings));
         themeWindow(window, themes, 'covey');
         window.connect('close-request', () => {
             themes.destroy();
